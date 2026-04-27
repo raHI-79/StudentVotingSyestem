@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUST CSE-23 | CR Election</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10; --surface: #111318; --surface2: #191d24;
+    --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.14);
+    --accent: #3b82f6; --accent2: #60a5fa; --accent-glow: rgba(59,130,246,0.15);
+    --green: #22c55e; --green-glow: rgba(34,197,94,0.12);
+    --red: #ef4444; --amber: #f59e0b; --purple: #a78bfa;
+    --text: #f1f5f9; --text2: #94a3b8; --text3: #64748b;
+    --radius: 12px; --radius2: 8px;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    background-image: radial-gradient(ellipse at 20% 0%, rgba(59,130,246,0.06) 0%, transparent 50%),
+                      radial-gradient(ellipse at 80% 100%, rgba(99,102,241,0.05) 0%, transparent 50%);
+  }
+
+  .page { display: none; width: 100%; max-width: 480px; padding: 2rem 1rem; }
+  .page.active { display: flex; flex-direction: column; }
+  #page-admin { max-width: 580px; }
+
+  .header { text-align: center; padding: 3rem 1rem 2rem; width: 100%; max-width: 480px; }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-glow); border: 1px solid rgba(59,130,246,0.3);
+    color: var(--accent2); font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 4px 12px; border-radius: 20px; margin-bottom: 1.2rem;
+  }
+  .live-badge::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  h1 {
+    font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 5vw, 2.4rem);
+    font-weight: 800; line-height: 1.1; margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .subtitle { color: var(--text2); font-size: 0.9rem; line-height: 1.6; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.75rem; margin-bottom: 1rem;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700;
+    color: var(--text); margin-bottom: 1.25rem; text-transform: uppercase;
+    letter-spacing: 0.06em; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before { content:''; width:3px; height:16px; background:var(--accent); border-radius:2px; }
+
+  label { display:block; font-size:.78rem; font-weight:500; color:var(--text2); margin-bottom:6px; letter-spacing:.04em; text-transform:uppercase; }
+
+  input[type="text"], input[type="password"] {
+    width:100%; background:var(--surface2); border:1px solid var(--border);
+    border-radius:var(--radius2); color:var(--text); font-size:1rem;
+    font-family:'Inter',sans-serif; font-weight:500; padding:.85rem 1rem;
+    outline:none; transition:border-color .2s, box-shadow .2s;
+  }
+  input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+  .token-input { font-family:'JetBrains Mono',monospace !important; font-size:1.1rem !important; letter-spacing:.15em !important; }
+  .input-hint { font-size:.75rem; color:var(--text3); margin-top:6px; }
+  .input-gap { margin-bottom:1rem; }
+
+  .btn {
+    width:100%; padding:.9rem 1.5rem; border-radius:var(--radius2);
+    font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700;
+    letter-spacing:.04em; cursor:pointer; border:none; transition:all .2s; margin-top:1rem;
+  }
+  .btn-primary { background:var(--accent); color:white; }
+  .btn-primary:hover { background:#2563eb; transform:translateY(-1px); }
+  .btn-secondary { background:var(--surface2); color:var(--text2); border:1px solid var(--border); }
+  .btn-secondary:hover { border-color:var(--border2); color:var(--text); }
+  .btn-success { background:var(--green); color:white; }
+  .btn-success:hover { background:#16a34a; }
+  .btn-export { background:rgba(167,139,250,.12); color:var(--purple); border:1px solid rgba(167,139,250,.25); }
+  .btn-export:hover { background:rgba(167,139,250,.2); }
+  .btn-warn { background:rgba(245,158,11,.08); color:var(--amber); border:1px solid rgba(245,158,11,.25); }
+  .btn-warn:hover { background:rgba(245,158,11,.15); }
+
+  .alert { padding:.85rem 1rem; border-radius:var(--radius2); font-size:.875rem; font-weight:500; margin-bottom:1rem; display:none; }
+  .alert.show { display:flex; align-items:center; gap:8px; }
+  .alert-error  { background:rgba(239,68,68,.1);  border:1px solid rgba(239,68,68,.25);  color:#fca5a5; }
+  .alert-success{ background:rgba(34,197,94,.1);  border:1px solid rgba(34,197,94,.25);  color:#86efac; }
+  .alert-warn   { background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.25); color:#fcd34d; }
+  .alert-info   { background:rgba(59,130,246,.1); border:1px solid rgba(59,130,246,.25); color:#93c5fd; }
+
+  .section-tag { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:20px; font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; margin-bottom:1rem; }
+  .section-a { background:rgba(59,130,246,.15); color:var(--accent2); border:1px solid rgba(59,130,246,.3); }
+  .section-b { background:rgba(99,102,241,.15); color:#a78bfa; border:1px solid rgba(99,102,241,.3); }
+
+  .voter-info { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius2); padding:.85rem 1rem; margin-bottom:1.25rem; font-size:.85rem; color:var(--text2); display:flex; justify-content:space-between; align-items:center; }
+  .voter-info strong { color:var(--text); }
+
+  .candidate-list { display:flex; flex-direction:column; gap:.6rem; margin-bottom:1rem; }
+  .candidate-card { background:var(--surface2); border:2px solid var(--border); border-radius:var(--radius2); padding:1rem 1.25rem; cursor:pointer; transition:all .15s; display:flex; align-items:center; gap:12px; }
+  .candidate-card:hover { border-color:var(--accent); background:var(--accent-glow); }
+  .candidate-card.selected { border-color:var(--accent); background:var(--accent-glow); }
+  .candidate-radio { width:18px; height:18px; border-radius:50%; border:2px solid var(--border2); flex-shrink:0; transition:all .15s; display:flex; align-items:center; justify-content:center; }
+  .candidate-card.selected .candidate-radio { border-color:var(--accent); background:var(--accent); }
+  .candidate-card.selected .candidate-radio::after { content:''; width:6px; height:6px; border-radius:50%; background:white; }
+  .candidate-avatar { width:38px; height:38px; border-radius:50%; background:var(--accent-glow); border:1px solid rgba(59,130,246,.3); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:.85rem; font-weight:700; color:var(--accent2); flex-shrink:0; }
+  .candidate-name { font-weight:600; font-size:.95rem; color:var(--text); }
+  .candidate-id { font-size:.78rem; color:var(--text3); margin-top:2px; }
+  .no-candidates { text-align:center; padding:2rem; color:var(--text3); font-size:.9rem; }
+
+  .divider { border:none; border-top:1px solid var(--border); margin:1.25rem 0; }
+
+  .result-icon { width:64px; height:64px; border-radius:50%; background:var(--green-glow); border:2px solid rgba(34,197,94,.3); display:flex; align-items:center; justify-content:center; margin:0 auto 1.5rem; font-size:1.8rem; }
+  .result-voted-for { text-align:center; padding:1rem; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius2); margin-bottom:1rem; }
+  .result-voted-for .label { font-size:.78rem; color:var(--text3); text-transform:uppercase; letter-spacing:.06em; }
+  .result-voted-for .value { font-family:'Syne',sans-serif; font-size:1.25rem; font-weight:700; color:var(--text); margin-top:4px; }
+
+  /* ADMIN */
+  .admin-grid { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-bottom:1rem; }
+  .stat-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius2); padding:1rem; text-align:center; }
+  .stat-card .stat-val { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; color:var(--text); }
+  .stat-card .stat-label { font-size:.75rem; color:var(--text3); margin-top:2px; }
+
+  .candidate-admin-row { display:flex; align-items:center; justify-content:space-between; padding:.65rem .75rem; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius2); margin-bottom:.4rem; }
+  .candidate-admin-row .name { font-weight:500; font-size:.9rem; }
+  .candidate-admin-row .reg { font-size:.78rem; color:var(--text3); margin-top:2px; }
+
+  .btn-small { padding:4px 10px; border-radius:6px; font-size:.78rem; font-weight:600; cursor:pointer; background:rgba(239,68,68,.12); color:#fca5a5; border:1px solid rgba(239,68,68,.2); transition:all .15s; }
+  .btn-small:hover { background:rgba(239,68,68,.2); }
+
+  .add-candidate-form { display:flex; gap:8px; margin-top:.75rem; }
+  .add-candidate-form input { flex:1; margin:0; }
+  .add-candidate-form .btn { width:auto; margin:0; padding:.65rem 1rem; font-size:.85rem; }
+
+  .tabs { display:flex; gap:4px; margin-bottom:1rem; background:var(--surface2); border-radius:10px; padding:4px; border:1px solid var(--border); flex-wrap:wrap; }
+  .tab { flex:1; min-width:55px; padding:.55rem .3rem; border-radius:7px; font-size:.78rem; font-weight:600; cursor:pointer; border:none; background:transparent; color:var(--text3); transition:all .15s; text-align:center; }
+  .tab.active { background:var(--accent); color:white; }
+
+  .results-bar { margin-bottom:1rem; }
+  .results-bar .bar-label { display:flex; justify-content:space-between; margin-bottom:4px; font-size:.85rem; }
+  .results-bar .bar-name { font-weight:500; color:var(--text); }
+  .results-bar .bar-count { color:var(--text2); }
+  .bar-track { height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+  .bar-fill { height:100%; background:var(--accent); border-radius:4px; transition:width .6s ease; }
+
+  .admin-nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; }
+  .admin-nav .logout { background:none; border:none; color:var(--text3); font-size:.82rem; cursor:pointer; padding:4px 8px; border-radius:6px; }
+  .admin-nav .logout:hover { color:var(--red); }
+
+  /* Token table */
+  .token-table-wrap { overflow-x:auto; }
+  .token-table { width:100%; border-collapse:collapse; font-size:.8rem; }
+  .token-table th { background:var(--surface2); color:var(--text2); font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:.5rem .75rem; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .token-table td { padding:.5rem .75rem; border-bottom:1px solid var(--border); color:var(--text); vertical-align:middle; }
+  .token-table tr:last-child td { border-bottom:none; }
+  .token-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .token-mono { font-family:'JetBrains Mono',monospace; font-size:.82rem; color:var(--accent2); letter-spacing:.08em; font-weight:600; }
+
+  .voted-badge    { background:rgba(34,197,94,.12); color:#86efac; border:1px solid rgba(34,197,94,.25); font-size:.7rem; padding:2px 7px; border-radius:10px; font-weight:600; white-space:nowrap; }
+  .not-voted-badge{ background:rgba(100,116,139,.1); color:var(--text3); border:1px solid var(--border); font-size:.7rem; padding:2px 7px; border-radius:10px; white-space:nowrap; }
+  .sec-a-badge    { background:rgba(59,130,246,.12); color:var(--accent2); font-size:.7rem; padding:2px 7px; border-radius:10px; font-weight:600; }
+  .sec-b-badge    { background:rgba(167,139,250,.12); color:var(--purple); font-size:.7rem; padding:2px 7px; border-radius:10px; font-weight:600; }
+
+  .search-row { display:flex; gap:8px; margin-bottom:.75rem; align-items:center; }
+  .search-row input { flex:1; margin:0; padding:.6rem 1rem; font-size:.85rem; }
+  .search-row select { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius2); color:var(--text); font-size:.85rem; padding:.6rem .75rem; outline:none; cursor:pointer; }
+
+  .scrollable-table { max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius2); }
+
+  .export-row { display:flex; gap:8px; margin-top:.75rem; flex-wrap:wrap; }
+  .export-row .btn { width:auto; flex:1; min-width:100px; margin:0; padding:.7rem .75rem; font-size:.78rem; }
+
+  .token-info-box { background:rgba(167,139,250,.07); border:1px solid rgba(167,139,250,.2); border-radius:var(--radius2); padding:1rem; margin-bottom:1rem; font-size:.82rem; color:var(--text2); line-height:1.6; }
+  .token-info-box strong { color:var(--purple); }
+
+  .footer-link { text-align:center; margin-top:1.5rem; font-size:.8rem; color:var(--text3); padding-bottom:2rem; }
+  .footer-link button { background:none; border:none; color:var(--accent2); cursor:pointer; font-size:.8rem; text-decoration:underline; }
+  .empty-state { text-align:center; padding:1.5rem; color:var(--text3); font-size:.85rem; }
+
+  @media(max-width:420px){
+    .admin-grid { grid-template-columns:1fr; }
+    .export-row { flex-direction:column; }
+    .export-row .btn { width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header" id="main-header">
+  <div class="live-badge">Live Election</div>
+  <h1>SUST CSE-23<br>CR Election</h1>
+  <p class="subtitle">2nd Year 2nd Semester · Class Representative Election</p>
+</div>
+
+<!-- LOGIN -->
+<div class="page active" id="page-login">
+  <div id="login-alert" class="alert"></div>
+  <div class="card">
+    <div class="card-title">Voter Login</div>
+    <div class="input-gap">
+      <label>Registration Number</label>
+      <input type="text" id="reg-input" placeholder="e.g. 2023331045" maxlength="10" autocomplete="off" />
+      <div class="input-hint">Your 10-digit SUST registration number</div>
+    </div>
+    <div class="input-gap">
+      <label>Unique Voter Token</label>
+      <input type="text" id="token-input" class="token-input" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" />
+      <div class="input-hint">The personal secret token shared with you by the admin</div>
+    </div>
+    <button class="btn btn-primary" onclick="handleLogin()">Continue to Vote</button>
+  </div>
+  <div class="footer-link">Admin? <button onclick="showPage('page-admin-login')">Admin Panel →</button></div>
+</div>
+
+<!-- VOTING -->
+<div class="page" id="page-vote">
+  <div id="vote-alert" class="alert"></div>
+  <div class="card">
+    <div id="section-label"></div>
+    <div class="voter-info">
+      <span>Voter: <strong id="voter-reg-display"></strong></span>
+      <span id="voter-section-display"></span>
+    </div>
+    <div class="card-title">Choose Your Candidate</div>
+    <div class="candidate-list" id="candidate-list"></div>
+    <div class="no-candidates" id="no-candidates" style="display:none">No candidates set for your section. Contact the admin.</div>
+    <button class="btn btn-success" onclick="submitVote()" id="vote-btn">Submit Vote</button>
+    <button class="btn btn-secondary" style="margin-top:.5rem" onclick="logoutVoter()">Cancel</button>
+  </div>
+</div>
+
+<!-- CONFIRMATION -->
+<div class="page" id="page-confirm">
+  <div class="card" style="text-align:center;padding:2rem;">
+    <div class="result-icon">✓</div>
+    <h2 style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;margin-bottom:.5rem;">Vote Submitted!</h2>
+    <p style="color:var(--text2);font-size:.9rem;margin-bottom:1.5rem;">Your vote has been recorded successfully.</p>
+    <div class="result-voted-for"><div class="label">You voted for</div><div class="value" id="confirm-candidate-name">—</div></div>
+    <div class="result-voted-for"><div class="label">Section</div><div class="value" id="confirm-section">—</div></div>
+    <p style="color:var(--text3);font-size:.8rem;margin-top:1rem;">Your token is now used and invalid. Thank you!</p>
+    <button class="btn btn-secondary" style="margin-top:1.25rem" onclick="goToLogin()">Back to Home</button>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="page" id="page-admin-login">
+  <div id="admin-login-alert" class="alert"></div>
+  <div class="card">
+    <div class="card-title">Admin Access</div>
+    <label>Admin Password</label>
+    <input type="password" id="admin-pass-input" placeholder="Enter admin password" />
+    <button class="btn btn-primary" onclick="handleAdminLogin()">Access Admin Panel</button>
+    <button class="btn btn-secondary" style="margin-top:.5rem" onclick="showPage('page-login')">← Back</button>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="page" id="page-admin">
+  <div class="admin-nav">
+    <div style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;">Admin Panel</div>
+    <button class="logout" onclick="adminLogout()">Logout ×</button>
+  </div>
+  <div class="admin-grid" id="admin-stats"></div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchAdminTab('tokens',this)">Tokens</button>
+    <button class="tab" onclick="switchAdminTab('A',this)">Sec A</button>
+    <button class="tab" onclick="switchAdminTab('B',this)">Sec B</button>
+    <button class="tab" onclick="switchAdminTab('results',this)">Results</button>
+  </div>
+  <div id="admin-tab-content"></div>
+</div>
+
+<script>
+const ADMIN_PASS  = 'ratul79@cse23';
+const EXCLUDED    = ['006','005','037','049','071','081','104','106','107'];
+const SPECIAL_IDS = ['2022331010','2022331077','2022331087'];
+
+// ── TOKEN GEN ──────────────────────────────────────────────────────────────────
+function genToken() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let t = '';
+  for (let i = 0; i < 8; i++) {
+    if (i === 4) t += '-';
+    t += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return t;
+}
+
+// ── VALIDATION ─────────────────────────────────────────────────────────────────
+function isValidID(reg) {
+  if (SPECIAL_IDS.includes(reg)) return true;
+  if (reg.length !== 10 || !reg.startsWith('2023331')) return false;
+  const suffix = reg.slice(7);
+  if (!/^\d{3}$/.test(suffix)) return false;
+  const n = parseInt(suffix);
+  return n >= 1 && n <= 111 && !EXCLUDED.includes(suffix);
+}
+
+function getSection(reg) {
+  if (SPECIAL_IDS.includes(reg)) return parseInt(reg.slice(-2)) % 2 !== 0 ? 'A' : 'B';
+  return parseInt(reg.slice(-3)) % 2 !== 0 ? 'A' : 'B';
+}
+
+function getAllValidIDs() {
+  const ids = [];
+  for (let i = 1; i <= 111; i++) {
+    const s = String(i).padStart(3,'0');
+    if (!EXCLUDED.includes(s)) ids.push('2023331' + s);
+  }
+  SPECIAL_IDS.forEach(id => ids.push(id));
+  return ids;
+}
+
+// ── DB ─────────────────────────────────────────────────────────────────────────
+function loadDB() {
+  try {
+    const r = localStorage.getItem('sust_cse23_v2');
+    if (r) return JSON.parse(r);
+  } catch(e) {}
+  return initDB();
+}
+
+function initDB() {
+  const db = { voters:{}, candidates:{A:[],B:[]}, votes:{A:{},B:{}} };
+  getAllValidIDs().forEach(id => {
+    db.voters[id] = { token:genToken(), voted:false, votedFor:null, section:getSection(id) };
+  });
+  saveDB(db); return db;
+}
+
+function saveDB(db) { localStorage.setItem('sust_cse23_v2', JSON.stringify(db)); }
+
+// ── STATE ──────────────────────────────────────────────────────────────────────
+let db = loadDB();
+let currentVoter = null;
+let selectedCandidate = null;
+let currentAdminTab = 'tokens';
+
+// ── ROUTING ────────────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('main-header').style.display = id === 'page-admin' ? 'none' : '';
+}
+function showAlert(id, msg, type='error') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = `alert alert-${type} show`;
+  el.textContent = msg;
+}
+function hideAlert(id) {
+  const el = document.getElementById(id);
+  if (el) { el.className='alert'; el.textContent=''; }
+}
+
+// ── LOGIN ──────────────────────────────────────────────────────────────────────
+['reg-input','token-input'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => { if(e.key==='Enter') handleLogin(); })
+);
+
+// Auto-format token input as XXXX-XXXX
+document.getElementById('token-input').addEventListener('input', function() {
+  let v = this.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if (v.length > 4) v = v.slice(0,4) + '-' + v.slice(4,8);
+  this.value = v;
+});
+
+function handleLogin() {
+  hideAlert('login-alert');
+  db = loadDB();
+  const reg   = document.getElementById('reg-input').value.trim();
+  const token = document.getElementById('token-input').value.trim().toUpperCase();
+
+  if (!isValidID(reg)) {
+    showAlert('login-alert','Invalid registration number. Please check and try again.','error');
+    return;
+  }
+  const voter = db.voters[reg];
+  if (!voter) {
+    showAlert('login-alert','Registration number not found in voter registry.','error');
+    return;
+  }
+  if (voter.voted) {
+    showAlert('login-alert','Your vote is already done. You cannot login again.','warn');
+    return;
+  }
+  const clean = s => s.replace(/[^A-Z0-9]/g,'');
+  if (clean(token) !== clean(voter.token)) {
+    showAlert('login-alert','Invalid token. Please use the personal token shared with you.','error');
+    return;
+  }
+  currentVoter = reg;
+  selectedCandidate = null;
+  showVotingPage();
+}
+
+// ── VOTING ─────────────────────────────────────────────────────────────────────
+function showVotingPage() {
+  db = loadDB();
+  const section    = getSection(currentVoter);
+  const candidates = db.candidates[section] || [];
+  document.getElementById('voter-reg-display').textContent = currentVoter;
+  document.getElementById('voter-section-display').textContent = 'Section ' + section;
+  document.getElementById('section-label').innerHTML =
+    `<span class="section-tag section-${section.toLowerCase()}">Section ${section}</span>`;
+  const list = document.getElementById('candidate-list');
+  const noC  = document.getElementById('no-candidates');
+  const btn  = document.getElementById('vote-btn');
+  if (!candidates.length) {
+    list.innerHTML = ''; noC.style.display='block';
+    btn.disabled=true; btn.style.opacity='.5';
+  } else {
+    noC.style.display='none'; btn.disabled=false; btn.style.opacity='1';
+    list.innerHTML = candidates.map((c,i) => `
+      <div class="candidate-card" onclick="selectCandidate(${i})">
+        <div class="candidate-radio" id="cr-${i}"></div>
+        <div class="candidate-avatar">${initials(c.name)}</div>
+        <div>
+          <div class="candidate-name">${c.name}</div>
+          <div class="candidate-id">${c.reg||''}</div>
+        </div>
+      </div>`).join('');
+  }
+  showPage('page-vote');
+}
+
+function initials(name) { return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+
+function selectCandidate(idx) {
+  selectedCandidate = idx;
+  document.querySelectorAll('.candidate-card').forEach((el,i) => el.classList.toggle('selected', i===idx));
+}
+
+function submitVote() {
+  if (selectedCandidate === null) { showAlert('vote-alert','Please select a candidate.','warn'); return; }
+  db = loadDB();
+  const section = getSection(currentVoter);
+  const chosen  = db.candidates[section][selectedCandidate];
+  db.voters[currentVoter].voted    = true;
+  db.voters[currentVoter].votedFor = chosen.name;
+  db.votes[section][chosen.name]   = (db.votes[section][chosen.name]||0)+1;
+  saveDB(db);
+  document.getElementById('confirm-candidate-name').textContent = chosen.name;
+  document.getElementById('confirm-section').textContent = 'Section ' + section;
+  showPage('page-confirm');
+  currentVoter = null;
+}
+
+function logoutVoter() {
+  currentVoter = null;
+  document.getElementById('reg-input').value='';
+  document.getElementById('token-input').value='';
+  showPage('page-login');
+}
+function goToLogin() { logoutVoter(); }
+
+// ── ADMIN ──────────────────────────────────────────────────────────────────────
+document.getElementById('admin-pass-input').addEventListener('keydown', e => { if(e.key==='Enter') handleAdminLogin(); });
+
+function handleAdminLogin() {
+  if (document.getElementById('admin-pass-input').value === ADMIN_PASS) {
+    document.getElementById('admin-pass-input').value='';
+    hideAlert('admin-login-alert');
+    currentAdminTab='tokens';
+    showPage('page-admin');
+    renderAdmin();
+  } else {
+    showAlert('admin-login-alert','Incorrect password.','error');
+  }
+}
+function adminLogout() { showPage('page-login'); }
+
+function renderAdmin() {
+  db = loadDB();
+  const voters  = Object.values(db.voters);
+  const voted   = voters.filter(v=>v.voted).length;
+  const secA    = voters.filter(v=>v.section==='A');
+  const secB    = voters.filter(v=>v.section==='B');
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${voted}</div><div class="stat-label">Votes Cast</div></div>
+    <div class="stat-card"><div class="stat-val">${voters.length}</div><div class="stat-label">Total Voters</div></div>
+    <div class="stat-card"><div class="stat-val">${secA.filter(v=>v.voted).length}/${secA.length}</div><div class="stat-label">Section A</div></div>
+    <div class="stat-card"><div class="stat-val">${secB.filter(v=>v.voted).length}/${secB.length}</div><div class="stat-label">Section B</div></div>`;
+  renderAdminTab(currentAdminTab);
+}
+
+function switchAdminTab(tab, btn) {
+  currentAdminTab = tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderAdminTab(tab);
+}
+
+function renderAdminTab(tab) {
+  db = loadDB();
+  const el = document.getElementById('admin-tab-content');
+
+  if (tab === 'tokens') {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-title">Voter Tokens</div>
+        <div class="token-info-box">
+          <strong>How to use:</strong> Each voter has a unique token. Export the CSV and share each student's token privately via WhatsApp or email. Without their personal token, nobody else can vote using their registration number.
+        </div>
+        <div class="search-row">
+          <input type="text" id="tok-search" placeholder="Search by reg number..." oninput="filterTokenTable()" />
+          <select id="tok-filter" onchange="filterTokenTable()">
+            <option value="all">All</option>
+            <option value="pending">Pending</option>
+            <option value="voted">Voted</option>
+            <option value="A">Section A</option>
+            <option value="B">Section B</option>
+          </select>
+        </div>
+        <div class="scrollable-table">
+          <table class="token-table"><thead><tr><th>Reg Number</th><th>Sec</th><th>Token</th><th>Status</th></tr></thead><tbody id="token-tbody"></tbody></table>
+        </div>
+        <div class="export-row">
+          <button class="btn btn-export" onclick="exportCSV('all')">⬇ All CSV</button>
+          <button class="btn btn-export" onclick="exportCSV('pending')">⬇ Pending CSV</button>
+          <button class="btn btn-export" onclick="exportCSV('A')">⬇ Sec A CSV</button>
+          <button class="btn btn-export" onclick="exportCSV('B')">⬇ Sec B CSV</button>
+        </div>
+        <div class="export-row" style="margin-top:4px;">
+          <button class="btn btn-warn" onclick="regenAllTokens()">↺ Regenerate All Tokens</button>
+        </div>
+      </div>`;
+    buildTokenTable();
+
+  } else if (tab === 'A' || tab === 'B') {
+    const cands = db.candidates[tab]||[];
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-title">Section ${tab} Candidates</div>
+        ${cands.length===0 ? `<div class="empty-state">No candidates added yet.</div>` :
+          cands.map((c,i)=>`
+            <div class="candidate-admin-row">
+              <div><div class="name">${c.name}</div><div class="reg">${c.reg||'—'}</div></div>
+              <button class="btn-small" onclick="removeCandidate('${tab}',${i})">Remove</button>
+            </div>`).join('')}
+        <hr class="divider">
+        <div style="font-size:.82rem;font-weight:600;color:var(--text2);margin-bottom:8px;">Add Candidate</div>
+        <label>Full Name</label>
+        <input type="text" id="new-cand-name-${tab}" placeholder="Candidate full name" style="margin-bottom:8px;" />
+        <label>Registration Number (optional)</label>
+        <div class="add-candidate-form">
+          <input type="text" id="new-cand-reg-${tab}" placeholder="Reg number" />
+          <button class="btn btn-primary" onclick="addCandidate('${tab}')">Add</button>
+        </div>
+      </div>`;
+
+  } else if (tab === 'results') {
+    const vA=db.votes['A']||{}, vB=db.votes['B']||{};
+    const tA=Object.values(vA).reduce((a,b)=>a+b,0);
+    const tB=Object.values(vB).reduce((a,b)=>a+b,0);
+    const bars=(votes,total,sec)=>{
+      if(!Object.keys(votes).length) return `<div class="empty-state">No votes for Section ${sec}.</div>`;
+      return Object.entries(votes).sort((a,b)=>b[1]-a[1]).map(([name,count])=>{
+        const pct=total>0?Math.round(count/total*100):0;
+        return `<div class="results-bar">
+          <div class="bar-label"><span class="bar-name">${name}</span><span class="bar-count">${count} votes (${pct}%)</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+    };
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-title">Section A Results</div>
+        <div style="font-size:.8rem;color:var(--text3);margin-bottom:1rem;">Total: ${tA} votes</div>
+        ${bars(vA,tA,'A')}
+      </div>
+      <div class="card">
+        <div class="card-title">Section B Results</div>
+        <div style="font-size:.8rem;color:var(--text3);margin-bottom:1rem;">Total: ${tB} votes</div>
+        ${bars(vB,tB,'B')}
+      </div>`;
+  }
+}
+
+// ── TOKEN TABLE ────────────────────────────────────────────────────────────────
+function buildTokenTable() {
+  db = loadDB();
+  const tbody  = document.getElementById('token-tbody');
+  if (!tbody) return;
+  const search = (document.getElementById('tok-search')?.value||'').trim();
+  const filter = document.getElementById('tok-filter')?.value||'all';
+  let entries  = Object.entries(db.voters);
+  if (search)            entries = entries.filter(([reg])=>reg.includes(search));
+  if (filter==='pending') entries = entries.filter(([,v])=>!v.voted);
+  else if (filter==='voted') entries = entries.filter(([,v])=>v.voted);
+  else if (filter==='A')    entries = entries.filter(([,v])=>v.section==='A');
+  else if (filter==='B')    entries = entries.filter(([,v])=>v.section==='B');
+  if (!entries.length) {
+    tbody.innerHTML=`<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:1rem;">No results found</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = entries.map(([reg,v])=>`
+    <tr>
+      <td style="font-weight:500;font-size:.82rem">${reg}</td>
+      <td><span class="${v.section==='A'?'sec-a-badge':'sec-b-badge'}">Sec ${v.section}</span></td>
+      <td><span class="token-mono">${v.token}</span></td>
+      <td><span class="${v.voted?'voted-badge':'not-voted-badge'}">${v.voted?'Voted':'Pending'}</span></td>
+    </tr>`).join('');
+}
+
+function filterTokenTable() { buildTokenTable(); }
+
+// ── EXPORT CSV ─────────────────────────────────────────────────────────────────
+function exportCSV(filterType) {
+  db = loadDB();
+  let entries = Object.entries(db.voters);
+  if (filterType==='pending') entries = entries.filter(([,v])=>!v.voted);
+  else if (filterType==='voted') entries = entries.filter(([,v])=>v.voted);
+  else if (filterType==='A') entries = entries.filter(([,v])=>v.section==='A');
+  else if (filterType==='B') entries = entries.filter(([,v])=>v.section==='B');
+
+  const header = ['Registration Number','Section','Unique Token','Status','Voted For'];
+  const rows   = [header, ...entries.map(([reg,v])=>[reg, v.section, v.token, v.voted?'Voted':'Pending', v.votedFor||''])];
+  const csv    = rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const blob   = new Blob([csv],{type:'text/csv'});
+  const a      = document.createElement('a');
+  a.href       = URL.createObjectURL(blob);
+  a.download   = `cse23_tokens_${filterType}_${Date.now()}.csv`;
+  a.click();
+}
+
+function regenAllTokens() {
+  if (!confirm('Regenerate tokens for all PENDING voters?\n\nAlready-voted voters keep their tokens. Only do this BEFORE distributing tokens.')) return;
+  db = loadDB();
+  Object.keys(db.voters).forEach(reg => {
+    if (!db.voters[reg].voted) db.voters[reg].token = genToken();
+  });
+  saveDB(db);
+  renderAdmin();
+}
+
+// ── CANDIDATES ─────────────────────────────────────────────────────────────────
+function addCandidate(section) {
+  const nameEl = document.getElementById(`new-cand-name-${section}`);
+  const regEl  = document.getElementById(`new-cand-reg-${section}`);
+  const name   = nameEl.value.trim(), reg = regEl.value.trim();
+  if (!name) { alert('Please enter a candidate name.'); return; }
+  db = loadDB();
+  db.candidates[section].push({name, reg});
+  saveDB(db);
+  nameEl.value=''; regEl.value='';
+  renderAdmin();
+}
+
+function removeCandidate(section, idx) {
+  if (!confirm('Remove this candidate?')) return;
+  db = loadDB();
+  db.candidates[section].splice(idx,1);
+  saveDB(db);
+  renderAdmin();
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────────
+db = loadDB();
+</script>
+</body>
+</html>
